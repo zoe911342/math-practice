@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>互動除法練習</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; padding: 50px; }
+        .math-card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; width: 400px; }
+        
+        .long-division { display: flex; flex-direction: column; align-items: center; margin: 30px 0; }
+        .row { display: flex; align-items: center; justify-content: flex-end; width: 100%; height: 50px; }
+        
+        /* 除號視覺效果 */
+        .dividend-box { 
+            border-top: 3px solid #333; border-left: 3px solid #333; 
+            border-top-left-radius: 15px; padding: 5px 15px; font-size: 32px; 
+            width: 80px; display: flex; justify-content: space-around;
+        }
+        .divisor-box { font-size: 32px; padding-right: 10px; width: 50px; text-align: right; }
+
+        .digit-input { 
+            width: 35px; height: 40px; font-size: 24px; text-align: center; 
+            margin: 0 2px; border: 1px solid #ccc; border-radius: 4px;
+        }
+        .digit-input:disabled { background-color: #f0f0f0; border: none; color: #333; }
+        
+        .hidden { visibility: hidden; }
+        .calc-line { width: 150px; border: 1px solid #333; margin: 5px 0; }
+        .label { font-size: 12px; color: #999; width: 40px; text-align: left; }
+        .empty-space { width: 50px; }
+        
+        #hint { min-height: 24px; color: #e67e22; font-weight: bold; margin: 20px 0; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; border: none; border-radius: 5px; background: #3498db; color: white; transition: 0.3s; }
+        button:hover { background: #2980b9; }
+    </style>
+</head>
+<body>
+
+<div class="math-card">
+    <h2 id="problem-display">載入中...</h2>
+    
+    
+
+    <div class="long-division">
+        <div class="row">
+            <span class="label">商</span>
+            <div class="divisor-box" style="visibility:hidden"></div>
+            <div style="width: 110px; display: flex; justify-content: flex-end;">
+                <input type="number" id="q_tens" class="digit-input" oninput="limitOne(this)">
+                <input type="number" id="q_ones" class="digit-input" oninput="limitOne(this)">
+            </div>
+        </div>
+
+        <div class="row">
+            <div id="divisor" class="divisor-box">?</div>
+            <div class="dividend-box">
+                <span id="d_tens">?</span><span id="d_ones">?</span>
+            </div>
+        </div>
+
+        <div id="area-m" class="row hidden">
+            <span class="label">積</span>
+            <span style="font-size: 24px; margin-right: 5px;">−</span>
+            <div style="width: 110px; display: flex; justify-content: flex-end;">
+                <input type="number" id="m_tens" class="digit-input" oninput="limitOne(this)">
+                <input type="number" id="m_ones" class="digit-input" oninput="limitOne(this)">
+            </div>
+        </div>
+
+        <div id="area-r" class="row hidden">
+            <div style="display: flex; flex-direction: column; align-items: flex-end;">
+                <hr class="calc-line">
+                <div style="display: flex; align-items: center;">
+                    <span class="label">餘</span>
+                    <input type="number" id="r_tens" class="digit-input" oninput="limitOne(this)">
+                    <input type="number" id="r_ones" class="digit-input" oninput="limitOne(this)">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <p id="hint">準備好了嗎？</p>
+    <button id="main-btn" onclick="validateStep()">檢查答案</button>
+    <button onclick="resetGame()" style="background:#95a5a6;">換一題</button>
+</div>
+
+<script>
+    let state = { dividend: 0, divisor: 0, q: 0, m: 0, r: 0, step: 1 };
+
+    function limitOne(input) {
+        if (input.value.length > 1) input.value = input.value.slice(-1);
+    }
+
+    function resetGame() {
+        // 產生題目：二位數除以一位數，確保有餘數
+        state.divisor = Math.floor(Math.random() * 8) + 2;
+        state.dividend = Math.floor(Math.random() * 80) + 11;
+        
+        if (state.dividend % state.divisor === 0) return resetGame();
+
+        state.q = Math.floor(state.dividend / state.divisor);
+        state.m = state.q * state.divisor;
+        state.r = state.dividend % state.divisor;
+        state.step = 1;
+
+        // 更新 UI
+        document.getElementById('problem-display').innerText = `${state.dividend} ÷ ${state.divisor} = ?`;
+        document.getElementById('divisor').innerText = state.divisor;
+        document.getElementById('d_tens').innerText = Math.floor(state.dividend / 10);
+        document.getElementById('d_ones').innerText = state.dividend % 10;
+        
+        document.querySelectorAll('input').forEach(i => { i.value = ''; i.disabled = false; });
+        document.getElementById('area-m').classList.add('hidden');
+        document.getElementById('area-r').classList.add('hidden');
+        document.getElementById('hint').innerText = "第一步：請填寫上方的「商」是多少？";
+        document.getElementById('main-btn').style.display = "inline-block";
+    }
+
+    function validateStep() {
+        if (state.step === 1) {
+            const userQ = (parseInt(document.getElementById('q_tens').value) || 0) * 10 + 
+                          (parseInt(document.getElementById('q_ones').value) || 0);
+            if (userQ === state.q) {
+                state.step = 2;
+                document.getElementById('q_tens').disabled = true;
+                document.getElementById('q_ones').disabled = true;
+                document.getElementById('area-m').classList.remove('hidden');
+                document.getElementById('hint').innerText = "對了！接著填寫：除數 × 商 = 「積」是多少？";
+            } else {
+                alert("商算錯囉，再試試看！");
+            }
+        } 
+        else if (state.step === 2) {
+            const userM = (parseInt(document.getElementById('m_tens').value) || 0) * 10 + 
+                          (parseInt(document.getElementById('m_ones').value) || 0);
+            if (userM === state.m) {
+                state.step = 3;
+                document.getElementById('m_tens').disabled = true;
+                document.getElementById('m_ones').disabled = true;
+                document.getElementById('area-r').classList.remove('hidden');
+                document.getElementById('hint').innerText = "最後一步：相減之後得到的「餘數」是多少？";
+            } else {
+                alert("積算錯囉！是用 " + state.divisor + " × " + state.q + " 喔！");
+            }
+        } 
+        else if (state.step === 3) {
+            const userR = (parseInt(document.getElementById('r_tens').value) || 0) * 10 + 
+                          (parseInt(document.getElementById('r_ones').value) || 0);
+            
+            if (userR >= state.divisor) {
+                alert("警告：餘數 (" + userR + ") 不能大於或等於除數 (" + state.divisor + ") 喔！");
+            } else if (userR === state.r) {
+                document.getElementById('hint').innerText = "🎉 太棒了！挑戰成功！";
+                document.getElementById('main-btn').style.display = "none";
+            } else {
+                alert("餘數算錯囉，請檢查減法是否正確。");
+            }
+        }
+    }
+
+    resetGame();
+</script>
+
+</body>
+</html>
